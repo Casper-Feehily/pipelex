@@ -174,9 +174,6 @@ def validate_bundle_cmd(
     judged_path = target.judged_path
     library_dirs = target.library_dirs
 
-    # Convert library_dirs to list[str] for graph helper
-    library_dir_strings = [str(lib_dir) for lib_dir in library_dirs] if library_dirs else None
-
     make_pipelex_for_agent_cli(library_dirs=library_dirs, needs_inference=False)
 
     try:
@@ -212,7 +209,7 @@ def validate_bundle_cmd(
                         bundle_path=graph_target.bundle_path,
                         graph_format=graph_format,
                         make_output_folder=_graph_output_folder_maker(outputs_dir=graph_target.outputs_dir),
-                        library_dirs=library_dir_strings,
+                        library_dirs=library_dirs,
                         pipe_code=graph_target.pipe_code,
                         direction=direction,
                     )
@@ -238,7 +235,7 @@ def validate_bundle_cmd(
                 view_result = asyncio.run(
                     generate_view_for_bundle(
                         bundle_path=graph_target.bundle_path,
-                        library_dirs=library_dir_strings,
+                        library_dirs=library_dirs,
                         pipe_code=graph_target.pipe_code,
                         direction=direction,
                     )

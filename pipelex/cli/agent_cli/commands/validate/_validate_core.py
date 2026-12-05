@@ -60,7 +60,7 @@ async def validate_all_core(*, library_dirs: list[Path] | None = None, allow_sig
         # is answered as the DryRunError it is, as on `validate pipe`.
         acquired_id, _ = await acquire_library_async(
             library_id="",
-            library_dirs=[str(library_dir) for library_dir in library_dirs] if library_dirs else None,
+            library_dirs=library_dirs or None,
             library_dirs_are_callers=True,
         )
         try:

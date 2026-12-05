@@ -92,7 +92,7 @@ def _resolved_bundle_uris(*, bundle_uris: Sequence[str]) -> list[Path]:
 def acquire_library(
     library_id: str,
     *,
-    library_dirs: list[str] | None = None,
+    library_dirs: Sequence[str | Path] | None = None,
     mthds_contents: list[str] | None = None,
     bundle_uris: list[str] | None = None,
     library_dirs_are_callers: bool = False,
@@ -176,7 +176,7 @@ def acquire_library(
 async def acquire_library_async(
     library_id: str,
     *,
-    library_dirs: list[str] | None = None,
+    library_dirs: Sequence[str | Path] | None = None,
     mthds_contents: list[str] | None = None,
     bundle_uris: list[str] | None = None,
     library_dirs_are_callers: bool = False,
@@ -252,7 +252,7 @@ def _acquiring_library(*, library_id: str) -> Generator[str, None, None]:
 def _load_acquired_library(
     *,
     library_id: str,
-    library_dirs: list[str] | None,
+    library_dirs: Sequence[str | Path] | None,
     mthds_contents: list[str] | None,
     bundle_uris: list[str] | None,
     library_dirs_are_callers: bool,
@@ -375,10 +375,7 @@ def load_libraries_and_activate(library_dirs: Sequence[str | Path] | None = None
     ``str``/``Path`` (a single directory) is rejected — wrap it in a list.
     """
     reject_bare_str_or_path(library_dirs, param_name="library_dirs")
-    library_id, _ = acquire_library(
-        library_id="",
-        library_dirs=[str(lib_dir) for lib_dir in library_dirs] if library_dirs is not None else None,
-    )
+    library_id, _ = acquire_library(library_id="", library_dirs=library_dirs)
     return library_id
 
 

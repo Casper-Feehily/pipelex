@@ -6,6 +6,7 @@ The split is along "do I need a loaded method?", which is the hub layering bound
 see ``docs/contribute/hub-layering.md``.
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -15,6 +16,7 @@ from pipelex.graph.graph_rendering import GraphFormat, render_graph_outputs
 from pipelex.graph.graphspec import GraphSpec
 from pipelex.pipeline.dry_run_pipeline import dry_run_pipeline
 from pipelex.tools.misc.chart_utils import FlowchartDirection
+from pipelex.tools.misc.file_utils import reject_bare_str_or_path
 
 
 class GraphOutputFolderMaker(Protocol):
@@ -43,7 +45,7 @@ def _sanitize_graph_name(graph_name: str) -> str:
 async def _dry_run_bundle(
     bundle_path: Path,
     *,
-    library_dirs: list[str] | None = None,
+    library_dirs: Sequence[str | Path] | None = None,
     pipe_code: str | None = None,
 ) -> tuple[GraphSpec, str]:
     """Dry-run a bundle file to produce a GraphSpec.
@@ -59,18 +61,15 @@ async def _dry_run_bundle(
     Returns:
         Tuple of (GraphSpec, pipe_code).
     """
+    reject_bare_str_or_path(library_dirs, param_name="library_dirs")
     mthds_content = bundle_path.read_text(encoding="utf-8")
 
     # Ensure the bundle's parent directory is included in library_dirs
     # so PipelexMTHDSProtocol can resolve sibling dependencies
-    bundle_parent_dir = str(bundle_path.parent.resolve())
-    effective_library_dirs: list[str]
-    if library_dirs:
-        effective_library_dirs = list(library_dirs)
-        if bundle_parent_dir not in effective_library_dirs:
-            effective_library_dirs.append(bundle_parent_dir)
-    else:
-        effective_library_dirs = [bundle_parent_dir]
+    bundle_parent_dir = bundle_path.parent.resolve()
+    effective_library_dirs = [Path(library_dir) for library_dir in library_dirs or []]
+    if bundle_parent_dir not in effective_library_dirs:
+        effective_library_dirs.append(bundle_parent_dir)
 
     return await dry_run_pipeline(
         mthds_contents=[mthds_content],
@@ -85,7 +84,7 @@ async def generate_graph_for_bundle(
     *,
     graph_format: GraphFormat,
     make_output_folder: GraphOutputFolderMaker,
-    library_dirs: list[str] | None = None,
+    library_dirs: Sequence[str | Path] | None = None,
     pipe_code: str | None = None,
     direction: FlowchartDirection | None = None,
     graph_name: str = "dry_run.html",
@@ -165,7 +164,7 @@ async def generate_graph_for_bundle(
 async def generate_view_for_bundle(
     bundle_path: Path,
     *,
-    library_dirs: list[str] | None = None,
+    library_dirs: Sequence[str | Path] | None = None,
     pipe_code: str | None = None,
     direction: FlowchartDirection | None = None,
 ) -> dict[str, Any]:

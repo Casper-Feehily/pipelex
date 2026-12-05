@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -11,8 +12,6 @@ from pipelex.pipeline.bundle_graph_rendering import (
 )
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from pytest_mock import MockerFixture
 
 BUNDLE_GRAPH_RENDERING_MODULE = "pipelex.pipeline.bundle_graph_rendering"
@@ -46,7 +45,7 @@ class TestDryRunBundle:
         call_kwargs = mock_dry_run.call_args.kwargs
         assert call_kwargs["mthds_contents"] == [BUNDLE_CONTENT]
         assert call_kwargs["bundle_uris"] == [str(bundle_path)]
-        assert call_kwargs["library_dirs"] == [str(tmp_path.resolve())]
+        assert call_kwargs["library_dirs"] == [tmp_path.resolve()]
 
     async def test_library_dirs_missing_parent_gets_parent_appended(
         self,
@@ -67,13 +66,15 @@ class TestDryRunBundle:
         await _dry_run_bundle(bundle_path, library_dirs=provided_dirs)
 
         call_kwargs = mock_dry_run.call_args.kwargs
-        assert call_kwargs["library_dirs"] == ["/somewhere/else", str(tmp_path.resolve())]
+        assert call_kwargs["library_dirs"] == [Path("/somewhere/else"), tmp_path.resolve()]
         assert provided_dirs == ["/somewhere/else"]
 
+    @pytest.mark.parametrize("use_path", [False, True])
     async def test_library_dirs_already_containing_parent_passed_through(
         self,
         mocker: MockerFixture,
         tmp_path: Path,
+        use_path: bool,
     ) -> None:
         """When the resolved bundle parent is already present, library_dirs pass through unchanged."""
         bundle_path = tmp_path / "bundle.mthds"
@@ -85,8 +86,9 @@ class TestDryRunBundle:
             return_value=(mocker.MagicMock(), "pipe_code"),
         )
 
-        provided_dirs = ["/somewhere/else", str(tmp_path.resolve())]
+        bundle_parent = tmp_path.resolve()
+        provided_dirs = ["/somewhere/else", bundle_parent if use_path else str(bundle_parent)]
         await _dry_run_bundle(bundle_path, library_dirs=provided_dirs)
 
         call_kwargs = mock_dry_run.call_args.kwargs
-        assert call_kwargs["library_dirs"] == provided_dirs
+        assert call_kwargs["library_dirs"] == [Path("/somewhere/else"), bundle_parent]

@@ -43,11 +43,12 @@ from pipelex.system.telemetry.events import EventName, EventProperty, Outcome
 from pipelex.system.template_bindings import TemplateBinding, validate_template_bindings
 from pipelex.system.usage_stats.usage_stats_contract import UsageStatsMethodSource
 from pipelex.system.usage_stats.usage_stats_runs import method_source_scope
+from pipelex.tools.misc.file_utils import reject_bare_str_or_path
 from pipelex.tools.typing.pydantic_utils import format_validation_error_without_input
 
 if TYPE_CHECKING:
     import asyncio
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from mthds.method_tree.file_entry import MethodFiles
     from mthds.protocol.pipe_output import VariableMultiplicity
@@ -205,7 +206,7 @@ class PipelexMTHDSProtocol(MTHDSProtocol["PipeOutput"]):
         self,
         *,
         library_id: str | None = None,
-        library_dirs: list[str] | None = None,
+        library_dirs: Sequence[str | Path] | None = None,
         bundle_uris: list[str] | None = None,
         pipe_run_mode: PipeRunMode | None = None,
         is_mock_usage: bool = False,
@@ -257,8 +258,9 @@ class PipelexMTHDSProtocol(MTHDSProtocol["PipeOutput"]):
         # `{role_key, format, sha256}` (`pipelex.system.template_bindings`); None binds none. Refused here when malformed.
         template_bindings: list[TemplateBinding] | None = None,
     ):
+        reject_bare_str_or_path(library_dirs, param_name="library_dirs")
         self.library_id = library_id
-        self.library_dirs = library_dirs
+        self.library_dirs = [Path(library_dir) for library_dir in library_dirs] if library_dirs is not None else None
         self.library_dirs_are_callers = library_dirs_are_callers
         self.methods_dirs = methods_dirs
         self.submitted_files = submitted_files
@@ -658,7 +660,6 @@ class PipelexMTHDSProtocol(MTHDSProtocol["PipeOutput"]):
             msg = "validate takes the method's bundles as mthds_contents on the local runtime."
             raise PipelexRequestError(msg, field="mthds_contents")
         graph_pipe_code = _extract_validate_graph_pipe_code(extra)
-        library_dirs = [Path(library_dir) for library_dir in self.library_dirs] if self.library_dirs else None
         # Delegate to the shared in-process orchestrator (library-window management,
         # graph arm, report assembly). The protocol `validate` interface carries only
         # sourceless content strings, so `mthds_sources` stays `None` and `blueprint.source`
@@ -667,7 +668,7 @@ class PipelexMTHDSProtocol(MTHDSProtocol["PipeOutput"]):
         # does not route through this orchestrator.)
         return await validate_bundles_in_process(
             mthds_contents=mthds_contents,
-            library_dirs=library_dirs,
+            library_dirs=self.library_dirs or None,
             allow_signatures=allow_signatures,
             graph_pipe_code=graph_pipe_code,
             log_context="Protocol validate",

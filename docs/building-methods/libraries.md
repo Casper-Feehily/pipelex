@@ -69,9 +69,13 @@ Currently, all libraries are **local**, meaning they are loaded from:
 - MTHDS content strings (using the `mthds_contents` parameter)
 - The current working directory (default behavior)
 
+Pass a sequence of `Path` objects to `library_dirs`. Strings are also supported as entries in the sequence.
+
 ```python
+from pathlib import Path
+
 # Loading from local directories
-runner = PipelexMTHDSProtocol(library_dirs=["./pipelines", "./shared_pipes"])
+runner = PipelexMTHDSProtocol(library_dirs=[Path("pipelines"), Path("shared_pipes")])
 response = await runner.execute(
     pipe_code="generate_tagline",
     inputs={...},
@@ -116,8 +120,10 @@ The library is populated based on the parameters you provide:
 **Option A: Loading from directories**
 
 ```python
+from pathlib import Path
+
 # Loads all .mthds files from specified directories
-runner = PipelexMTHDSProtocol(library_dirs=["./pipelines"])
+runner = PipelexMTHDSProtocol(library_dirs=[Path("pipelines")])
 response = await runner.execute(
     pipe_code="my_pipe",
     inputs={...},
@@ -164,15 +170,17 @@ After loading, the library validates:
 You can manage multiple libraries simultaneously by using different `library_id` values:
 
 ```python
+from pathlib import Path
+
 # Library for marketing pipelines
-marketing_runner = PipelexMTHDSProtocol(library_id="marketing_lib", library_dirs=["./marketing_pipes"])
+marketing_runner = PipelexMTHDSProtocol(library_id="marketing_lib", library_dirs=[Path("marketing_pipes")])
 marketing_response = await marketing_runner.execute(
     pipe_code="generate_tagline",
     inputs={...},
 )
 
 # Library for analytics pipelines
-analytics_runner = PipelexMTHDSProtocol(library_id="analytics_lib", library_dirs=["./analytics_pipes"])
+analytics_runner = PipelexMTHDSProtocol(library_id="analytics_lib", library_dirs=[Path("analytics_pipes")])
 analytics_response = await analytics_runner.execute(
     pipe_code="analyze_data",
     inputs={...},
@@ -214,7 +222,9 @@ A temporary library will be created holding the Pipelex bundle, and the library_
 If multiple pipeline runs should share the same library context:
 
 ```python
-runner = PipelexMTHDSProtocol(library_id="shared_context", library_dirs=["./pipes"])
+from pathlib import Path
+
+runner = PipelexMTHDSProtocol(library_id="shared_context", library_dirs=[Path("pipes")])
 
 # First execution
 response1 = await runner.execute(

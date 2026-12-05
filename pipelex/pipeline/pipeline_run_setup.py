@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -67,7 +67,7 @@ async def pipeline_run_setup(
     *,
     execution_config: PipelineExecutionConfig,
     library_id: str | None = None,
-    library_dirs: list[str] | None = None,
+    library_dirs: Sequence[str | Path] | None = None,
     pipe_code: str | None = None,
     mthds_contents: list[str] | None = None,
     bundle_uris: list[str] | None = None,

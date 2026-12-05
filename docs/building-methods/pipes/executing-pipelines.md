@@ -88,7 +88,7 @@ When using `PipelexMTHDSProtocol`, you can control library behavior with these p
 
 - **`library_id`**: A unique identifier for the library instance. If not specified, it defaults to the `pipeline_run_id` (a unique ID generated for each pipeline execution).
 
-- **`library_dirs`**: A list of directory paths to load pipe definitions from. **These directories must contain both your `.mthds` files AND any Python files defining `StructuredContent` classes** (e.g., `*_struct.py` files). If not specified, Pipelex falls back to the default library directories passed to `Pipelex.make(library_dirs=...)`, then to the `PIPELEXPATH` environment variable; if none of these are set, no library directories are loaded.
+- **`library_dirs`** is a sequence of directory paths to load pipe definitions from. Use `Path` objects or strings as entries. Keep any Python files defining `StructuredContent` classes (e.g., `*_struct.py` files) with their `.mthds` files in these directories. If you omit `library_dirs`, Pipelex uses the defaults passed to `Pipelex.make(library_dirs=...)`, then falls back to `PIPELEXPATH`. With neither configured, it loads no library directories.
 
 - **`mthds_contents`**: When provided to `PipelexMTHDSProtocol.execute()` or `validate()`, by keyword, Pipelex parses these strings and loads them into the library in addition to any resolved library directories. To run with only this content, disable directory loading explicitly (e.g. `library_dirs=[]`). This is useful for dynamic pipeline execution without file-based definitions. `validate()` requires it. The protocol's own method source, `files`, a map from each file's path in the method's tree to its content, sits in the position the MTHDS protocol gives it, but the local runtime does not take it yet: a map holding a file is refused with `request.unsupported` and the reason `method_files_on_local_runtime` (`METHOD_FILES_UNSUPPORTED_REASON` in `pipelex.errors.unsupported_reasons`), before anything is set up.
 
@@ -131,9 +131,11 @@ pipe_output = response.pipe_output
 **Loading from specific directories**:
 
 ```python
+from pathlib import Path
+
 # Load pipes from specific directories
 runner = PipelexMTHDSProtocol(
-    library_dirs=["./pipelines", "./shared_pipes"],
+    library_dirs=[Path("pipelines"), Path("shared_pipes")],
 )
 response = await runner.execute(
     pipe_code="description_to_tagline",
@@ -147,10 +149,12 @@ pipe_output = response.pipe_output
 **Using a custom library ID**:
 
 ```python
+from pathlib import Path
+
 # Use a custom library ID for managing multiple library instances
 runner = PipelexMTHDSProtocol(
     library_id="my_marketing_library",
-    library_dirs=["./marketing_pipes"],
+    library_dirs=[Path("marketing_pipes")],
 )
 response = await runner.execute(
     pipe_code="description_to_tagline",

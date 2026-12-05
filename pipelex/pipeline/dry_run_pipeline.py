@@ -11,6 +11,9 @@ against an already-open library without dispatching. The twin's callers (the pro
 cycle, which is why the two entrypoints are separate modules at separate altitudes.
 """
 
+from collections.abc import Sequence
+from pathlib import Path
+
 from mthds.protocol.problem.registry import CoreCode
 
 from pipelex.base_exceptions import PipelexUnexpectedError
@@ -31,7 +34,7 @@ async def dry_run_pipeline(
     mthds_contents: list[str] | None = None,
     *,
     bundle_uris: list[str] | None = None,
-    library_dirs: list[str] | None = None,
+    library_dirs: Sequence[str | Path] | None = None,
     pipe_code: str | None = None,
 ) -> tuple[GraphSpec, str]:
     """Dry-run a full pipeline from MTHDS content, producing a GraphSpec.

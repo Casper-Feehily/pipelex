@@ -31,6 +31,7 @@ from pipelex.system.pipe_run_mode import PipeRunMode
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from pipelex.core.pipes.pipe_output import PipeOutput
     from pipelex.pipe_run.delivery_assignment import DeliveryAssignment
@@ -83,6 +84,21 @@ class _FailingPipeRun(PipeRunProtocol):
 
 @pytest.mark.asyncio(loop_scope="class")
 class TestRunnerLibraryLifecycle:
+    @pytest.mark.parametrize("use_path", [True, False])
+    async def test_execute_loads_library_from_disk(self, tmp_path: Path, use_path: bool) -> None:
+        library_dir = tmp_path / "local methods"
+        library_dir.mkdir()
+        (library_dir / "echo_topic.mthds").write_text(_RUNNER_LIFECYCLE_MTHDS, encoding="utf-8")
+        runner = PipelexMTHDSProtocol(
+            library_dirs=[library_dir if use_path else str(library_dir)],
+            pipe_run_mode=PipeRunMode.DRY,
+            execution_config=_dry_mock_config(),
+        )
+
+        response = await runner.execute(pipe_code=f"{_RUNNER_LIFECYCLE_DOMAIN}.echo_topic")
+
+        assert response.pipe_output.main_stuff.concept.code == "Topic"
+
     async def test_success_restores_outer_current_library(self, load_empty_library: Callable[[], str]) -> None:
         # A run started inside an outer-library context must leave that outer library current after a
         # SUCCESSFUL run. We pass no library_id, so the run uses its own auto-generated library id;

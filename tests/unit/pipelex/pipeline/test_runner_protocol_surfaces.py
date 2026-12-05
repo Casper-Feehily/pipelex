@@ -30,6 +30,8 @@ from pipelex.pipeline.runner import (
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pytest_mock import MockerFixture
 
 _MODELS_PAYLOAD: dict[str, Any] = {
@@ -59,6 +61,19 @@ def _assert_the_files_map_refusal(*, error: PipelineRequestError) -> None:
 
 @pytest.mark.asyncio(loop_scope="class")
 class TestRunnerProtocolSurfaces:
+    async def test_library_directories_are_normalized_to_paths(self, tmp_path: Path) -> None:
+        runner = PipelexMTHDSProtocol(library_dirs=(tmp_path, str(tmp_path / "shared methods")))
+
+        assert runner.library_dirs == [tmp_path, tmp_path / "shared methods"]
+
+    async def test_library_directories_preserve_an_explicit_empty_sequence(self) -> None:
+        assert PipelexMTHDSProtocol(library_dirs=()).library_dirs == []
+        assert PipelexMTHDSProtocol().library_dirs is None
+
+    async def test_library_directories_reject_a_bare_string(self) -> None:
+        with pytest.raises(TypeError, match="library_dirs"):
+            PipelexMTHDSProtocol(library_dirs="methods")
+
     async def test_execute_rejects_extra_args_listing_keys_sorted(self) -> None:
         """The extra guard fires before any setup — no mocking needed — and names
         the offending keys in sorted order.
